@@ -1,65 +1,155 @@
-import Image from "next/image";
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Habit, HabitCompletion } from '@/lib/db';
+import HabitCard from '@/components/HabitCard';
+import HabitForm from '@/components/HabitForm';
+import Dashboard from '@/components/Dashboard';
+import NotificationPrompt from '@/components/NotificationPrompt';
 
 export default function Home() {
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [completions, setCompletions] = useState<HabitCompletion[]>([]);
+  const [showForm, setShowForm] = useState(false);
+  const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
+  const [activeTab, setActiveTab] = useState<'habits' | 'dashboard'>('habits');
+
+  const fetchHabits = async () => {
+    const res = await fetch('/api/habits');
+    const data = await res.json();
+    setHabits(data);
+  };
+
+  const fetchCompletions = async () => {
+    const res = await fetch('/api/completions');
+    const data = await res.json();
+    setCompletions(data);
+  };
+
+  useEffect(() => {
+    fetchHabits();
+    fetchCompletions();
+  }, []);
+
+  const handleCreateHabit = async (data: Partial<Habit>) => {
+    await fetch('/api/habits', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    fetchHabits();
+    setShowForm(false);
+  };
+
+  const handleUpdateHabit = async (data: Partial<Habit>) => {
+    if (!editingHabit) return;
+    await fetch(`/api/habits/${editingHabit.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    fetchHabits();
+    setEditingHabit(null);
+  };
+
+  const handleDeleteHabit = async (id: string) => {
+    if (!confirm('Delete this habit?')) return;
+    await fetch(`/api/habits/${id}`, { method: 'DELETE' });
+    fetchHabits();
+    fetchCompletions();
+  };
+
+  const handleToggleCompletion = async (habitId: string, date: string) => {
+    const existing = completions.find(c => c.habitId === habitId && c.date === date);
+    await fetch('/api/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        habitId,
+        date,
+        completed: !existing?.completed,
+      }),
+    });
+    fetchCompletions();
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="min-h-screen bg-gray-50">
+      <header className="bg-white shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <h1 className="text-3xl font-bold text-gray-900">Habit Tracker</h1>
+          <p className="text-gray-600 mt-1">Build better habits, one day at a time</p>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex gap-4 mb-6">
+          <button
+            onClick={() => setActiveTab('habits')}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+              activeTab === 'habits'
+                ? 'bg-blue-600 text-white'
+                : 'bg-white text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            My Habits
+          </button>
+          <button
+            onClick={() => setActiveTab('dashboard')}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+              activeTab === 'dashboard'
+                ? 'bg-blue-600 text-white'
+                : 'bg-white text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            Dashboard
+          </button>
+          {activeTab === 'habits' && (
+            <button
+              onClick={() => setShowForm(true)}
+              className="ml-auto px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              + New Habit
+            </button>
+          )}
+        </div>
+
+        {activeTab === 'habits' ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {habits.length === 0 ? (
+              <div className="col-span-full text-center py-12 text-gray-500">
+                No habits yet. Create your first habit to get started!
+              </div>
+            ) : (
+              habits.map(habit => (
+                <HabitCard
+                  key={habit.id}
+                  habit={habit}
+                  completions={completions}
+                  onToggle={handleToggleCompletion}
+                  onEdit={(h) => setEditingHabit(h)}
+                  onDelete={handleDeleteHabit}
+                />
+              ))
+            )}
+          </div>
+        ) : (
+          <Dashboard habits={habits} completions={completions} />
+        )}
+      </div>
+
+      {(showForm || editingHabit) && (
+        <HabitForm
+          habit={editingHabit || undefined}
+          onSubmit={editingHabit ? handleUpdateHabit : handleCreateHabit}
+          onCancel={() => {
+            setShowForm(false);
+            setEditingHabit(null);
+          }}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      )}
+
+      <NotificationPrompt />
     </div>
   );
 }

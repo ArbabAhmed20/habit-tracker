@@ -1,0 +1,83 @@
+{
+  "habits": [
+    {
+      "id": "1",
+      "name": "Morning Exercise",
+      "description": "30 minutes of cardio or strength training",
+      "frequency": "daily",
+      "createdAt": "2026-02-01T08:00:00.000Z",
+      "color": "#10b981"
+    },
+    {
+      "id": "2",
+      "name": "Read Books",
+      "description": "Read at least 20 pages",
+      "frequency": "daily",
+      "createdAt": "2026-02-01T08:00:00.000Z",
+      "color": "#3b82f6"
+    },
+    {
+      "id": "3",
+      "name": "Meditation",
+      "description": "10 minutes of mindfulness meditation",
+      "frequency": "daily",
+      "createdAt": "2026-02-01T08:00:00.000Z",
+      "color": "#8b5cf6"
+    },
+    {
+      "id": "4",
+      "name": "Learn Coding",
+      "description": "Practice coding for 1 hour",
+      "frequency": "daily",
+      "createdAt": "2026-02-01T08:00:00.000Z",
+      "color": "#f59e0b"
+    }
+  ],
+  "completions": [
+    {
+      "habitId": "1",
+      "date": "2026-02-15",
+      "completed": true
+    },
+    {
+      "habitId": "2",
+      "date": "2026-02-15",
+      "completed": true
+    },
+    {
+      "habitId": "1",
+      "date": "2026-02-14",
+      "completed": true
+    },
+    {
+      "habitId": "2",
+      "date": "2026-02-14",
+      "completed": false
+    },
+    {
+      "habitId": "3",
+      "date": "2026-02-14",
+      "completed": true
+    },
+    {
+      "habitId": "1",
+      "date": "2026-02-13",
+      "completed": true
+    },
+    {
+      "habitId": "2",
+      "date": "2026-02-13",
+      "completed": true
+    },
+    {
+      "habitId": "3",
+      "date": "2026-02-13",
+      "completed": true
+    },
+    {
+      "habitId": "4",
+      "date": "2026-02-13",
+      "completed": true
+    }
+  ]
+}
